@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planetário Interativo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #space {
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        #header {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 20;
+        }
+
+        #school-name {
+            color: #FFD700;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 0 0 20px #FFD700, 0 0 30px #FFA500;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        #info {
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(100, 200, 255, 0.8);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 25px;
+            border-radius: 10px;
+            border: 2px solid rgba(100, 200, 255, 0.3);
+            display: inline-block;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 20;
+        }
+
+        .control-btn {
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            min-width: 140px;
+        }
+
+        #play-btn {
+            background: linear-gradient(45deg, #00ff00, #00cc00);
+            color: white;
+        }
+
+        #pause-btn {
+            background: linear-gradient(45deg, #ff9500, #ff6b00);
+            color: white;
+        }
+
+        #reset-btn {
+            background: linear-gradient(45deg, #4169E1, #00BFFF);
+            color: white;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .control-btn:active {
+            transform: scale(0.98);
+        }
+
+        #solar-system {
+            position: absolute;
+            top: 50%;
+            left: 55%;
+            transform: translate(-50%, -50%);
+            width: 70vmin;
+            height: 70vmin;
+        }
+
+        .sun {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle, #FDB813 0%, #FF8C00 50%, #FF4500 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 40px #FDB813, 0 0 80px #FF8C00, inset -5px -5px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 40px #FDB813, 0 0 80px #FF8C00; }
+            50% { transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 0 60px #FDB813, 0 0 100px #FF8C00; }
+        }
+
+        .orbit {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 1px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+        }
+
+        .orbit-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: orbit-rotate 30s linear infinite;
+        }
+
+        .orbit-container.paused {
+            animation-play-state: paused;
+        }
+
+        @keyframes orbit-rotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .slot {
+            position: absolute;
+            border-radius: 50%;
+            border: 3px dashed rgba(100, 200, 255, 0.6);
+            background: radial-gradient(circle, rgba(100, 200, 255, 0.1), transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(100, 200, 255, 0.8);
+            font-size: 11px;
+            transition: all 0.3s;
+            pointer-events: all;
+        }
+
+        .slot.hover {
+            border-color: #FFD700;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.3), transparent);
+            transform: scale(1.15);
+        }
+
+        .slot.correct {
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            pointer-events: none;
+        }
+
+        .planet {
+            border-radius: 50%;
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.9);
+            user-select: none;
+            z-index: 100;
+            position: relative;
+        }
+
+        .planet.dragging {
+            cursor: grabbing;
+            transform: scale(1.3);
+            opacity: 0.8;
+            z-index: 1000;
+        }
+
+        .planet:hover:not(.placed) {
+            transform: scale(1.15);
+            box-shadow: 0 0 25px currentColor;
+        }
+
+        .planet.placed {
+            cursor: default;
+            pointer-events: none;
+            animation: planet-spin 8s linear infinite;
+        }
+
+        @keyframes planet-spin {
+            from { filter: hue-rotate(0deg); }
+            to { filter: hue-rotate(5deg); }
+        }
+
+        #mercurio { 
+            background: 
+                radial-gradient(circle at 30% 30%, #A89B8C 0%, #8C7853 40%, #5C4A3A 100%);
+            width: 32px; 
+            height: 32px;
+            box-shadow: inset -3px -3px 8px rgba(0,0,0,0.5), 0 0 15px rgba(140, 120, 83, 0.4);
+        }
+        
+        #venus { 
+            background: 
+                radial-gradient(circle at 35% 35%, #FFE4B5 0%, #FFC649 30%, #E8A838 70%, #CC8822 100%);
+            width: 42px; 
+            height: 42px;
+            box-shadow: inset -4px -4px 10px rgba(0,0,0,0.4), 0 0 20px rgba(255, 198, 73, 0.5);
+        }
+        
+        #terra { 
+            background: 
+                radial-gradient(circle at 30% 30%, #87CEEB 0%, #4169E1 40%, #1E4D8B 70%, #0D2A4D 100%);
+            width: 45px; 
+            height: 45px;
+            box-shadow: inset -4px -4px 12px rgba(0,0,0,0.5), 0 0 25px rgba(65, 105, 225, 0.6);
+        }
+        #terra::before {
+            content: '';
+            position: absolute;
+            width: 15px;
+            height: 18px;
+            background: #228B22;
+            border-radius: 40% 60% 50% 50%;
+            top: 25%;
+            left: 30%;
+            opacity: 0.6;
+        }
+        
+        #marte { 
+            background: 
+                radial-gradient(circle at 30% 30%, #F08080 0%, #CD5C5C 40%, #8B3A3A 80%, #5C1A1A 100%);
+            width: 38px; 
+            height: 38px;
+            box-shadow: inset -3px -3px 10px rgba(0,0,0,0.5), 0 0 18px rgba(205, 92, 92, 0.5);
+        }
+        
+        #jupiter { 
+            background: 
+                linear-gradient(180deg, 
+                    #DAA520 0%, 
+                    #F5DEB3 15%, 
+                    #D2691E 30%, 
+                    #DEB887 45%, 
+                    #CD853F 60%, 
+                    #DAA520 75%, 
+                    #B8860B 100%);
+            width: 68px; 
+            height: 68px;
+            box-shadow: inset -6px -6px 15px rgba(0,0,0,0.4), 0 0 30px rgba(218, 165, 32, 0.6);
+        }
+        #jupiter::before {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #8B4513, #654321);
+            border-radius: 50%;
+            bottom: 30%;
+            left: 15%;
+            box-shadow: 0 0 8px rgba(139, 69, 19, 0.8);
+        }
+        
+        #saturno { 
+            background: 
+                radial-gradient(circle at 30% 30%, #FAD5A5 0%, #F4A460 40%, #D2691E 80%, #A0522D 100%);
+            width: 62px; 
+            height: 62px;
+            box-shadow: inset -5px -5px 12px rgba(0,0,0,0.4), 0 0 25px rgba(244, 164, 96, 0.5);
+        }
+        #saturno::after {
+            content: '';
+            position: absolute;
+            width: 95px;
+            height: 18px;
+            background: 
+                linear-gradient(90deg, 
+                    transparent 0%, 
+                    rgba(210, 180, 140, 0.3) 15%,
+                    rgba(210, 180, 140, 0.7) 30%,
+                    rgba(244, 164, 96, 0.8) 50%,
+                    rgba(210, 180, 140, 0.7) 70%,
+                    rgba(210, 180, 140, 0.3) 85%,
+                    transparent 100%);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 2px 8px rgba(210, 180, 140, 0.6), 0 -2px 8px rgba(210, 180, 140, 0.4);
+            pointer-events: none;
+        }
+        
+        #urano { 
+            background: 
+                radial-gradient(circle at 30% 30%, #B0E0E6 0%, #4FD0E0 40%, #2A9DAD 70%, #1A6D7D 100%);
+            width: 52px; 
+            height: 52px;
+            box-shadow: inset -4px -4px 12px rgba(0,0,0,0.4), 0 0 22px rgba(79, 208, 224, 0.6);
+        }
+        
+        #netuno { 
+            background: 
+                radial-gradient(circle at 30% 30%, #6495ED 0%, #4169E1 40%, #1E3A8A 70%, #0F1D45 100%);
+            width: 50px; 
+            height: 50px;
+            box-shadow: inset -4px -4px 12px rgba(0,0,0,0.5), 0 0 22px rgba(65, 105, 225, 0.6);
+        }
+
+        #planets-container {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 15px;
+            border: 2px solid rgba(100, 200, 255, 0.3);
+            backdrop-filter: blur(10px);
+            z-index: 20;
+            max-height: 90vh;
+            overflow-y: auto;
+            align-items: center;
+        }
+
+        #message {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #00ff00;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff00;
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        #success {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        #success-content {
+            text-align: center;
+            color: white;
+            animation: celebration 1s ease-in-out;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 40px 60px;
+            border-radius: 20px;
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.5);
+        }
+
+        @keyframes celebration {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        #success h1 {
+            font-size: 56px;
+            color: #FFD700;
+            text-shadow: 0 0 30px #FFD700;
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px #FFD700, 0 0 30px #FFD700; }
+            50% { text-shadow: 0 0 40px #FFD700, 0 0 60px #FFA500; }
+        }
+
+        #success p {
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        .close-success-btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            background: linear-gradient(45deg, #00ff00, #00cc00);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 255, 0, 0.4);
+        }
+
+        .close-success-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 255, 0, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div id="space"></div>
+    
+    <div id="header">
+        <div id="school-name">ECI CASSIANO RIBEIRO COUTINHO</div>
+        <div id="info">Arraste os planetas até suas órbitas! 🌟</div>
+    </div>
+
+    <div id="controls">
+        <button id="play-btn" class="control-btn" onclick="playAnimation()">▶️ Iniciar</button>
+        <button id="pause-btn" class="control-btn" onclick="pauseAnimation()">⏸️ Pausar</button>
+        <button id="reset-btn" class="control-btn" onclick="resetGame()">🔄 Reiniciar</button>
+    </div>
+    
+    <div id="message"></div>
+    
+    <div id="solar-system">
+        <div class="sun"></div>
+    </div>
+
+    <div id="planets-container"></div>
+
+    <div id="success">
+        <div id="success-content">
+            <h1>🎉 PARABÉNS! 🎉</h1>
+            <p>Você completou o Sistema Solar!</p>
+            <p style="font-size: 18px; color: #87CEEB;">Os planetas continuarão girando em suas órbitas ✨</p>
+            <button class="close-success-btn" onclick="closeSuccess()">✓ Continuar Observando</button>
+        </div>
+    </div>
+
+    <script>
+        const planets = [
+            { id: 'mercurio', name: 'Mercúrio', orbit: 120, angle: 0, speed: 12 },
+            { id: 'venus', name: 'Vênus', orbit: 160, angle: 45, speed: 15 },
+            { id: 'terra', name: 'Terra', orbit: 200, angle: 90, speed: 18 },
+            { id: 'marte', name: 'Marte', orbit: 240, angle: 135, speed: 22 },
+            { id: 'jupiter', name: 'Júpiter', orbit: 300, angle: 180, speed: 35 },
+            { id: 'saturno', name: 'Saturno', orbit: 360, angle: 225, speed: 45 },
+            { id: 'urano', name: 'Urano', orbit: 410, angle: 270, speed: 55 },
+            { id: 'netuno', name: 'Netuno', orbit: 455, angle: 315, speed: 65 }
+        ];
+
+        const space = document.getElementById('space');
+        const solarSystem = document.getElementById('solar-system');
+        const planetsContainer = document.getElementById('planets-container');
+        const message = document.getElementById('message');
+        const successScreen = document.getElementById('success');
+
+        let correctCount = 0;
+        let draggedPlanet = null;
+        let isPaused = false;
+
+        function initGame() {
+            // Limpar
+            solarSystem.innerHTML = '<div class="sun"></div>';
+            planetsContainer.innerHTML = '';
+            correctCount = 0;
+
+            // Criar estrelas
+            space.innerHTML = '';
+            for (let i = 0; i < 300; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                space.appendChild(star);
+            }
+
+            // Criar órbitas e slots
+            planets.forEach((planet, index) => {
+                const orbit = document.createElement('div');
+                orbit.className = 'orbit';
+                orbit.style.width = planet.orbit * 2 + 'px';
+                orbit.style.height = planet.orbit * 2 + 'px';
+                solarSystem.appendChild(orbit);
+
+                const orbitContainer = document.createElement('div');
+                orbitContainer.className = 'orbit-container';
+                orbitContainer.id = 'orbit-' + planet.id;
+                orbitContainer.style.width = planet.orbit * 2 + 'px';
+                orbitContainer.style.height = planet.orbit * 2 + 'px';
+                orbitContainer.style.animationDuration = planet.speed + 's';
+                solarSystem.appendChild(orbitContainer);
+
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.id = 'slot-' + planet.id;
+                slot.dataset.planetId = planet.id;
+                
+                let slotSize = 55;
+                if (planet.id === 'jupiter') slotSize = 88;
+                else if (planet.id === 'saturno') slotSize = 82;
+                else if (planet.id === 'urano') slotSize = 72;
+                else if (planet.id === 'netuno') slotSize = 70;
+                else if (planet.id === 'terra') slotSize = 65;
+                else if (planet.id === 'venus') slotSize = 62;
+                
+                slot.style.width = slotSize + 'px';
+                slot.style.height = slotSize + 'px';
+                
+                const angleRad = planet.angle * Math.PI / 180;
+                const x = Math.cos(angleRad) * planet.orbit;
+                const y = Math.sin(angleRad) * planet.orbit;
+                
+                slot.style.position = 'absolute';
+                slot.style.left = '50%';
+                slot.style.top = '50%';
+                slot.style.marginLeft = x + 'px';
+                slot.style.marginTop = y + 'px';
+                slot.style.transform = 'translate(-50%, -50%)';
+                slot.textContent = planet.name;
+                
+                orbitContainer.appendChild(slot);
+            });
+
+            // Criar planetas embaralhados
+            const shuffled = [...planets].sort(() => Math.random() - 0.5);
+            shuffled.forEach(planet => {
+                const planetEl = document.createElement('div');
+                planetEl.className = 'planet';
+                planetEl.id = planet.id;
+                planetEl.textContent = planet.name;
+                planetEl.dataset.planetId = planet.id;
+                
+                planetEl.addEventListener('mousedown', startDrag);
+                
+                planetsContainer.appendChild(planetEl);
+            });
+        }
+
+        function playAnimation() {
+            isPaused = false;
+            document.querySelectorAll('.orbit-container').forEach(orbit => {
+                orbit.classList.remove('paused');
+            });
+        }
+
+        function pauseAnimation() {
+            isPaused = true;
+            document.querySelectorAll('.orbit-container').forEach(orbit => {
+                orbit.classList.add('paused');
+            });
+        }
+
+        function resetGame() {
+            successScreen.style.display = 'none';
+            initGame();
+        }
+
+        function closeSuccess() {
+            successScreen.style.display = 'none';
+        }
+
+        function startDrag(e) {
+            if (e.target.classList.contains('placed')) return;
+            
+            draggedPlanet = e.target;
+            draggedPlanet.classList.add('dragging');
+            
+            const rect = draggedPlanet.getBoundingClientRect();
+            const offsetX = e.clientX - rect.left - rect.width / 2;
+            const offsetY = e.clientY - rect.top - rect.height / 2;
+            
+            function movePlanet(e) {
+                if (!draggedPlanet) return;
+                
+                draggedPlanet.style.position = 'fixed';
+                draggedPlanet.style.left = (e.clientX - offsetX) + 'px';
+                draggedPlanet.style.top = (e.clientY - offsetY) + 'px';
+                draggedPlanet.style.transform = 'translate(-50%, -50%)';
+                
+                document.querySelectorAll('.slot:not(.correct)').forEach(slot => {
+                    const slotRect = slot.getBoundingClientRect();
+                    const distance = Math.sqrt(
+                        Math.pow(e.clientX - (slotRect.left + slotRect.width / 2), 2) +
+                        Math.pow(e.clientY - (slotRect.top + slotRect.height / 2), 2)
+                    );
+                    
+                    if (distance < slotRect.width / 2) {
+                        slot.classList.add('hover');
+                    } else {
+                        slot.classList.remove('hover');
+                    }
+                });
+            }
+            
+            function stopDrag(e) {
+                if (!draggedPlanet) return;
+                
+                draggedPlanet.classList.remove('dragging');
+                
+                let closestSlot = null;
+                let minDistance = Infinity;
+                
+                document.querySelectorAll('.slot:not(.correct)').forEach(slot => {
+                    const slotRect = slot.getBoundingClientRect();
+                    const distance = Math.sqrt(
+                        Math.pow(e.clientX - (slotRect.left + slotRect.width / 2), 2) +
+                        Math.pow(e.clientY - (slotRect.top + slotRect.height / 2), 2)
+                    );
+                    
+                    if (distance < slotRect.width / 2 && distance < minDistance) {
+                        minDistance = distance;
+                        closestSlot = slot;
+                    }
+                    slot.classList.remove('hover');
+                });
+                
+                if (closestSlot) {
+                    const planetId = draggedPlanet.dataset.planetId;
+                    const slotId = closestSlot.dataset.planetId;
+                    
+                    if (planetId === slotId) {
+                        const slotRect = closestSlot.getBoundingClientRect();
+                        const parentRect = closestSlot.parentElement.getBoundingClientRect();
+                        
+                        draggedPlanet.style.position = 'absolute';
+                        draggedPlanet.style.left = (slotRect.left - parentRect.left + slotRect.width / 2) + 'px';
+                        draggedPlanet.style.top = (slotRect.top - parentRect.top + slotRect.height / 2) + 'px';
+                        draggedPlanet.style.transform = 'translate(-50%, -50%)';
+                        draggedPlanet.classList.add('placed');
+                        
+                        closestSlot.parentElement.appendChild(draggedPlanet);
+                        closestSlot.classList.add('correct');
+                        closestSlot.textContent = '';
+                        
+                        correctCount++;
+                        showMessage('✨ Correto! ' + planets.find(p => p.id === planetId).name + ' está no lugar certo!', true);
+                        
+                        if (correctCount === planets.length) {
+                            setTimeout(() => {
+                                successScreen.style.display = 'flex';
+                            }, 1000);
+                        }
+                    } else {
+                        showMessage('❌ Ops! Tente novamente!', false);
+                        resetPlanetPosition(draggedPlanet);
+                    }
+                } else {
+                    resetPlanetPosition(draggedPlanet);
+                }
+                
+                draggedPlanet = null;
+                document.removeEventListener('mousemove', movePlanet);
+                document.removeEventListener('mouseup', stopDrag);
+            }
+            
+            document.addEventListener('mousemove', movePlanet);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function resetPlanetPosition(planet) {
+            planet.style.position = '';
+            planet.style.left = '';
+            planet.style.top = '';
+            planet.style.transform = '';
+        }
+
+        function showMessage(text, isSuccess) {
+            message.textContent = text;
+            message.style.color = isSuccess ? '#00ff00' : '#ff4444';
+            message.style.textShadow = isSuccess ? '0 0 10px #00ff00' : '0 0 10px #ff4444';
+            message.style.opacity = '1';
+            setTimeout(() => {
+                message.style.opacity = '0';
+            }, 2000);
+        }
+
+        // Inicializar jogo
+        initGame();
+    </script>
+</body>
+</html>
